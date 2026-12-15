@@ -1,7 +1,26 @@
 #!/usr/bin/env python3
 import html
+import re
 import sys
 from pathlib import Path
+
+
+def inline(text):
+    # code spans first, so nothing inside them gets formatted
+    parts = re.split(r"(`[^`]+`)", text)
+    out = []
+    for part in parts:
+        if part.startswith("`") and part.endswith("`") and len(part) > 1:
+            out.append("<code>" + html.escape(part[1:-1]) + "</code>")
+            continue
+        s = html.escape(part)
+        s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img src="\2" alt="\1">', s)
+        s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
+        s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", s)
+        s = re.sub(r"(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)", r"<em>\1</em>", s)
+        out.append(s)
+    return "".join(out)
 
 
 def md_to_html(text):
@@ -10,7 +29,7 @@ def md_to_html(text):
 
     def flush():
         if para:
-            out.append("<p>" + html.escape(" ".join(para)) + "</p>")
+            out.append("<p>" + inline(" ".join(para)) + "</p>")
             para.clear()
 
     for line in text.splitlines():
@@ -22,7 +41,7 @@ def md_to_html(text):
             level = len(s) - len(s.lstrip("#"))
             if level <= 6 and s[level:level + 1] == " ":
                 flush()
-                out.append(f"<h{level}>{html.escape(s[level:].strip())}</h{level}>")
+                out.append(f"<h{level}>{inline(s[level:].strip())}</h{level}>")
                 continue
         para.append(s)
     flush()

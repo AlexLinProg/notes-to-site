@@ -23,19 +23,55 @@ def inline(text):
     return "".join(out)
 
 
+LIST_RE = re.compile(r"^([-*+]|\d+[.)])\s+(.*)")
+
+
 def md_to_html(text):
     out = []
     para = []
+    list_tag = None
+    code = None  # lines of an open ``` block
 
     def flush():
+        nonlocal list_tag
         if para:
             out.append("<p>" + inline(" ".join(para)) + "</p>")
             para.clear()
+        if list_tag:
+            out.append(f"</{list_tag}>")
+            list_tag = None
 
     for line in text.splitlines():
         s = line.strip()
+        if code is not None:
+            if s.startswith("```"):
+                out[-1] += html.escape("\n".join(code)) + "</code></pre>"
+                code = None
+            else:
+                code.append(line)
+            continue
+        if s.startswith("```"):
+            flush()
+            lang = s[3:].strip()
+            cls = f' class="lang-{html.escape(lang)}"' if lang else ""
+            out.append(f"<pre><code{cls}>")
+            code = []
+            continue
         if not s:
             flush()
+            continue
+        m = LIST_RE.match(s)
+        if m:
+            tag = "ul" if m.group(1)[0] in "-*+" else "ol"
+            if para or tag != list_tag:
+                flush()
+                out.append(f"<{tag}>")
+                list_tag = tag
+            out.append("<li>" + inline(m.group(2)) + "</li>")
+            continue
+        if list_tag and line[:1] in " \t":
+            # continuation of the previous list item
+            out[-1] = out[-1][:-5] + " " + inline(s) + "</li>"
             continue
         if s.startswith("#"):
             level = len(s) - len(s.lstrip("#"))
@@ -43,7 +79,11 @@ def md_to_html(text):
                 flush()
                 out.append(f"<h{level}>{inline(s[level:].strip())}</h{level}>")
                 continue
+        if list_tag:
+            flush()
         para.append(s)
+    if code is not None:
+        out[-1] += html.escape("\n".join(code)) + "</code></pre>"
     flush()
     return "\n".join(out)
 

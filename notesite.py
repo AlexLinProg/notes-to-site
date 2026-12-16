@@ -139,13 +139,31 @@ def build(src, dst, template_path, site_title="Notes"):
     template = Path(template_path).read_text(encoding="utf-8")
     dst.mkdir(parents=True, exist_ok=True)
     site_title = html.escape(site_title)
+    notes = []
     for path in sorted(src.glob("*.md")):
         meta, text = parse_front(path.read_text(encoding="utf-8"))
-        title = meta.get("title") or path.stem
-        page = render(template, title=html.escape(title), site_title=site_title,
+        note = {
+            "slug": path.stem,
+            "title": meta.get("title") or path.stem,
+            "date": meta.get("date", ""),
+            "tags": meta.get("tags", []),
+        }
+        page = render(template, title=html.escape(note["title"]), site_title=site_title,
                       root="", content=md_to_html(text))
-        (dst / (path.stem + ".html")).write_text(page, encoding="utf-8")
-        print("wrote", path.stem + ".html")
+        (dst / (note["slug"] + ".html")).write_text(page, encoding="utf-8")
+        notes.append(note)
+
+    # newest first, notes without a date go to the end
+    notes.sort(key=lambda n: n["title"].lower())
+    notes.sort(key=lambda n: n["date"], reverse=True)
+    items = []
+    for n in notes:
+        date = f'<time>{html.escape(n["date"])}</time> ' if n["date"] else ""
+        items.append(f'<li>{date}<a href="{html.escape(n["slug"])}.html">{html.escape(n["title"])}</a></li>')
+    content = "<h1>All notes</h1>\n<ul class=\"notes\">\n" + "\n".join(items) + "\n</ul>"
+    page = render(template, title="All notes", site_title=site_title, root="", content=content)
+    (dst / "index.html").write_text(page, encoding="utf-8")
+    print(f"done: {len(notes)} notes in {dst}")
 
 
 if __name__ == "__main__":

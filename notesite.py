@@ -29,6 +29,7 @@ LIST_RE = re.compile(r"^([-*+]|\d+[.)])\s+(.*)")
 def md_to_html(text):
     out = []
     para = []
+    quote = []
     list_tag = None
     code = None  # lines of an open ``` block
 
@@ -40,6 +41,9 @@ def md_to_html(text):
         if list_tag:
             out.append(f"</{list_tag}>")
             list_tag = None
+        if quote:
+            out.append("<blockquote>\n" + md_to_html("\n".join(quote)) + "\n</blockquote>")
+            quote.clear()
 
     for line in text.splitlines():
         s = line.strip()
@@ -60,6 +64,17 @@ def md_to_html(text):
         if not s:
             flush()
             continue
+        if re.fullmatch(r"(-\s*){3,}|(\*\s*){3,}|(_\s*){3,}", s):
+            flush()
+            out.append("<hr>")
+            continue
+        if s.startswith(">"):
+            if not quote:
+                flush()
+            quote.append(s[1:].strip())
+            continue
+        if quote:
+            flush()
         m = LIST_RE.match(s)
         if m:
             tag = "ul" if m.group(1)[0] in "-*+" else "ol"

@@ -103,12 +103,38 @@ def md_to_html(text):
     return "\n".join(out)
 
 
+def parse_front(text):
+    """Split simple `key: value` frontmatter between --- lines from the body."""
+    meta = {}
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return meta, text
+    for i, line in enumerate(lines[1:], 1):
+        if line.strip() == "---":
+            body = "\n".join(lines[i + 1:])
+            break
+        key, sep, value = line.partition(":")
+        if sep:
+            meta[key.strip().lower()] = value.strip()
+    else:
+        return {}, text  # no closing ---, treat it all as text
+    if "tags" in meta:
+        raw = meta["tags"].strip("[]")
+        meta["tags"] = [t.strip().strip("\"'#").lower() for t in raw.split(",") if t.strip()]
+    for key in ("title", "date"):
+        if key in meta:
+            meta[key] = meta[key].strip("\"'")
+    return meta, body
+
+
 def build(src, dst):
     src, dst = Path(src), Path(dst)
     dst.mkdir(parents=True, exist_ok=True)
     for path in sorted(src.glob("*.md")):
-        body = md_to_html(path.read_text(encoding="utf-8"))
-        page = f"<!doctype html>\n<meta charset=\"utf-8\">\n<title>{html.escape(path.stem)}</title>\n{body}\n"
+        meta, text = parse_front(path.read_text(encoding="utf-8"))
+        title = meta.get("title") or path.stem
+        body = md_to_html(text)
+        page = f"<!doctype html>\n<meta charset=\"utf-8\">\n<title>{html.escape(title)}</title>\n{body}\n"
         (dst / (path.stem + ".html")).write_text(page, encoding="utf-8")
         print("wrote", path.stem + ".html")
 

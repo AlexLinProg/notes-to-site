@@ -127,6 +127,11 @@ def parse_front(text):
     return meta, body
 
 
+def first_heading(text):
+    m = re.search(r"^#\s+(.+)$", text, re.M)
+    return m.group(1).strip() if m else None
+
+
 def render(template, **values):
     # values are already html, except title and site_title
     def sub(m):
@@ -144,7 +149,7 @@ def build(src, dst, template_path, site_title="Notes"):
         meta, text = parse_front(path.read_text(encoding="utf-8"))
         note = {
             "slug": path.stem,
-            "title": meta.get("title") or path.stem,
+            "title": meta.get("title") or first_heading(text) or path.stem,
             "date": meta.get("date", ""),
             "tags": meta.get("tags", []),
         }

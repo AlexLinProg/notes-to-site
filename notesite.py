@@ -127,17 +127,29 @@ def parse_front(text):
     return meta, body
 
 
-def build(src, dst):
+def render(template, **values):
+    # values are already html, except title and site_title
+    def sub(m):
+        return str(values.get(m.group(1), ""))
+    return re.sub(r"\{\{(\w+)\}\}", sub, template)
+
+
+def build(src, dst, template_path, site_title="Notes"):
     src, dst = Path(src), Path(dst)
+    template = Path(template_path).read_text(encoding="utf-8")
     dst.mkdir(parents=True, exist_ok=True)
+    site_title = html.escape(site_title)
     for path in sorted(src.glob("*.md")):
         meta, text = parse_front(path.read_text(encoding="utf-8"))
         title = meta.get("title") or path.stem
-        body = md_to_html(text)
-        page = f"<!doctype html>\n<meta charset=\"utf-8\">\n<title>{html.escape(title)}</title>\n{body}\n"
+        page = render(template, title=html.escape(title), site_title=site_title,
+                      root="", content=md_to_html(text))
         (dst / (path.stem + ".html")).write_text(page, encoding="utf-8")
         print("wrote", path.stem + ".html")
 
 
 if __name__ == "__main__":
-    build(sys.argv[1] if len(sys.argv) > 1 else "notes", sys.argv[2] if len(sys.argv) > 2 else "site")
+    here = Path(__file__).resolve().parent
+    build(sys.argv[1] if len(sys.argv) > 1 else "notes",
+          sys.argv[2] if len(sys.argv) > 2 else "site",
+          here / "template.html")

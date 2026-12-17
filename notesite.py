@@ -172,8 +172,16 @@ def build(src, dst, template_path, site_title="Notes"):
             "date": meta.get("date", ""),
             "tags": meta.get("tags", []),
         }
+        info = []
+        if note["date"]:
+            info.append(f'<time>{html.escape(note["date"])}</time>')
+        if note["tags"]:
+            info.append(tag_links(note["tags"], ""))
+        content = md_to_html(text)
+        if info:
+            content = '<p class="meta">' + " ".join(info) + "</p>\n" + content
         page = render(template, title=html.escape(note["title"]), site_title=site_title,
-                      root="", content=md_to_html(text))
+                      root="", content=content)
         (dst / (note["slug"] + ".html")).write_text(page, encoding="utf-8")
         notes.append(note)
 
@@ -181,14 +189,21 @@ def build(src, dst, template_path, site_title="Notes"):
     notes.sort(key=lambda n: n["title"].lower())
     notes.sort(key=lambda n: n["date"], reverse=True)
 
-    content = "<h1>All notes</h1>\n" + note_list(notes, "")
-    page = render(template, title="All notes", site_title=site_title, root="", content=content)
-    (dst / "index.html").write_text(page, encoding="utf-8")
-
     tags = {}
     for n in notes:
         for t in n["tags"]:
             tags.setdefault(t, []).append(n)
+
+    content = "<h1>All notes</h1>\n"
+    if tags:
+        cloud = " ".join(
+            f'<a class="tag" href="tags/{html.escape(tag_slug(t))}.html">#{html.escape(t)}</a>'
+            f' <small>{len(tags[t])}</small>' for t in sorted(tags))
+        content += f'<p class="tags">{cloud}</p>\n'
+    content += note_list(notes, "")
+    page = render(template, title="All notes", site_title=site_title, root="", content=content)
+    (dst / "index.html").write_text(page, encoding="utf-8")
+
     if tags:
         (dst / "tags").mkdir(exist_ok=True)
     for tag, tagged in tags.items():

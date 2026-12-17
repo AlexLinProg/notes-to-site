@@ -132,6 +132,25 @@ def first_heading(text):
     return m.group(1).strip() if m else None
 
 
+def tag_slug(tag):
+    return re.sub(r"[^\w-]+", "-", tag).strip("-") or "tag"
+
+
+def tag_links(tags, root):
+    return " ".join(f'<a class="tag" href="{root}tags/{html.escape(tag_slug(t))}.html">#{html.escape(t)}</a>'
+                    for t in tags)
+
+
+def note_list(notes, root):
+    items = []
+    for n in notes:
+        date = f'<time>{html.escape(n["date"])}</time> ' if n["date"] else ""
+        link = f'<a href="{root}{html.escape(n["slug"])}.html">{html.escape(n["title"])}</a>'
+        tags = " " + tag_links(n["tags"], root) if n["tags"] else ""
+        items.append(f"<li>{date}{link}{tags}</li>")
+    return '<ul class="notes">\n' + "\n".join(items) + "\n</ul>"
+
+
 def render(template, **values):
     # values are already html, except title and site_title
     def sub(m):
@@ -161,14 +180,23 @@ def build(src, dst, template_path, site_title="Notes"):
     # newest first, notes without a date go to the end
     notes.sort(key=lambda n: n["title"].lower())
     notes.sort(key=lambda n: n["date"], reverse=True)
-    items = []
-    for n in notes:
-        date = f'<time>{html.escape(n["date"])}</time> ' if n["date"] else ""
-        items.append(f'<li>{date}<a href="{html.escape(n["slug"])}.html">{html.escape(n["title"])}</a></li>')
-    content = "<h1>All notes</h1>\n<ul class=\"notes\">\n" + "\n".join(items) + "\n</ul>"
+
+    content = "<h1>All notes</h1>\n" + note_list(notes, "")
     page = render(template, title="All notes", site_title=site_title, root="", content=content)
     (dst / "index.html").write_text(page, encoding="utf-8")
-    print(f"done: {len(notes)} notes in {dst}")
+
+    tags = {}
+    for n in notes:
+        for t in n["tags"]:
+            tags.setdefault(t, []).append(n)
+    if tags:
+        (dst / "tags").mkdir(exist_ok=True)
+    for tag, tagged in tags.items():
+        content = f"<h1>#{html.escape(tag)}</h1>\n" + note_list(tagged, "../")
+        page = render(template, title="#" + html.escape(tag), site_title=site_title,
+                      root="../", content=content)
+        (dst / "tags" / (tag_slug(tag) + ".html")).write_text(page, encoding="utf-8")
+    print(f"done: {len(notes)} notes, {len(tags)} tags in {dst}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import html
+import json
 import re
 import sys
 from pathlib import Path
@@ -127,6 +128,14 @@ def parse_front(text):
     return meta, body
 
 
+def plain_text(text, limit=3000):
+    s = re.sub(r"```.*?```", " ", text, flags=re.S)
+    s = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"(?m)^\s*([-+]+|\d+[.)])\s", " ", s)
+    s = re.sub(r"[#>*_`~|]+", " ", s)
+    return " ".join(s.split())[:limit]
+
+
 def first_heading(text):
     m = re.search(r"^#\s+(.+)$", text, re.M)
     return m.group(1).strip() if m else None
@@ -183,6 +192,7 @@ def build(src, dst, template_path, site_title="Notes"):
         page = render(template, title=html.escape(note["title"]), site_title=site_title,
                       root="", content=content)
         (dst / (note["slug"] + ".html")).write_text(page, encoding="utf-8")
+        note["text"] = plain_text(text)
         notes.append(note)
 
     # newest first, notes without a date go to the end
@@ -211,6 +221,11 @@ def build(src, dst, template_path, site_title="Notes"):
         page = render(template, title="#" + html.escape(tag), site_title=site_title,
                       root="../", content=content)
         (dst / "tags" / (tag_slug(tag) + ".html")).write_text(page, encoding="utf-8")
+
+    # a .js file and not .json, so search works when the site is opened from disk
+    index = [{k: n[k] for k in ("slug", "title", "tags", "date", "text")} for n in notes]
+    (dst / "search.js").write_text(
+        "window.NOTES = " + json.dumps(index, ensure_ascii=False) + ";\n", encoding="utf-8")
     print(f"done: {len(notes)} notes, {len(tags)} tags in {dst}")
 
 

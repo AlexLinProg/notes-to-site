@@ -8,9 +8,73 @@
 <body>
 <header>
   <a href="{{root}}index.html">{{site_title}}</a>
+  <input id="q" type="search" placeholder="Search notes..." autocomplete="off">
 </header>
+<div id="results" hidden></div>
 <main>
 {{content}}
 </main>
+<script src="{{root}}search.js"></script>
+<script>
+(function () {
+  var root = "{{root}}";
+  var q = document.getElementById("q");
+  var box = document.getElementById("results");
+  var notes = window.NOTES || [];
+
+  function esc(s) {
+    return s.replace(/[&<>"]/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c];
+    });
+  }
+
+  function search(query) {
+    var words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    var found = [];
+    notes.forEach(function (n) {
+      var title = n.title.toLowerCase();
+      var hay = title + " " + n.tags.join(" ") + " " + n.text.toLowerCase();
+      var score = 0;
+      for (var i = 0; i < words.length; i++) {
+        var w = words[i].replace(/^#/, "");
+        if (hay.indexOf(w) < 0) return;  // every word must match
+        if (title.indexOf(w) >= 0) score += 3;
+        if (n.tags.indexOf(w) >= 0) score += 2;
+        score += 1;
+      }
+      found.push({note: n, score: score});
+    });
+    found.sort(function (a, b) { return b.score - a.score; });
+    return found.slice(0, 20);
+  }
+
+  function snippet(text, word) {
+    var i = text.toLowerCase().indexOf(word);
+    if (i < 0) return text.slice(0, 120);
+    var start = Math.max(0, i - 50);
+    return (start ? "..." : "") + text.slice(start, i + 70) + "...";
+  }
+
+  q.addEventListener("input", function () {
+    var query = q.value.trim();
+    if (!query) { box.hidden = true; return; }
+    var found = search(query);
+    var first = query.toLowerCase().split(/\s+/)[0];
+    box.innerHTML = found.length ? found.map(function (f) {
+      return '<a href="' + root + encodeURIComponent(f.note.slug) + '.html"><b>' + esc(f.note.title) +
+        "</b><span>" + esc(snippet(f.note.text, first)) + "</span></a>";
+    }).join("") : "<p>Nothing found</p>";
+    box.hidden = false;
+  });
+
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { q.value = ""; box.hidden = true; }
+    if (e.key === "Enter") {
+      var a = box.querySelector("a");
+      if (a) location.href = a.href;
+    }
+  });
+})();
+</script>
 </body>
 </html>

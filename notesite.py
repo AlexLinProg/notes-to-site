@@ -5,6 +5,14 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import quote
+
+
+def wiki_link(m):
+    # [[note]] or [[note|text]], text is already escaped here
+    target = m.group(1).strip()
+    href = quote(html.unescape(target)) + ".html"
+    return f'<a class="wiki" href="{html.escape(href)}">{m.group(2) or target}</a>'
 
 
 def inline(text):
@@ -16,6 +24,7 @@ def inline(text):
             out.append("<code>" + html.escape(part[1:-1]) + "</code>")
             continue
         s = html.escape(part)
+        s = re.sub(r"\[\[([^\]|]+)(?:\|([^\]]+))?\]\]", wiki_link, s)
         s = re.sub(r"!\[([^\]]*)\]\(([^)\s]+)\)", r'<img src="\2" alt="\1">', s)
         s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)

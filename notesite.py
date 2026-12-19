@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import html
 import json
 import re
@@ -229,8 +230,26 @@ def build(src, dst, template_path, site_title="Notes"):
     print(f"done: {len(notes)} notes, {len(tags)} tags in {dst}")
 
 
-if __name__ == "__main__":
+def main(argv=None):
     here = Path(__file__).resolve().parent
-    build(sys.argv[1] if len(sys.argv) > 1 else "notes",
-          sys.argv[2] if len(sys.argv) > 2 else "site",
-          here / "template.html")
+    p = argparse.ArgumentParser(description="Turn a folder of markdown notes into a static site.")
+    p.add_argument("src", help="folder with .md notes")
+    p.add_argument("-o", "--out", default="site", help="output folder (default: site)")
+    p.add_argument("-t", "--title", default="Notes", help="site title")
+    p.add_argument("--template", default=here / "template.html", help="custom html template")
+    args = p.parse_args(argv)
+
+    src, out = Path(args.src), Path(args.out)
+    if not src.is_dir():
+        sys.exit(f"error: {src} is not a folder")
+    if not Path(args.template).is_file():
+        sys.exit(f"error: template {args.template} not found")
+    if out.resolve() == src.resolve():
+        sys.exit("error: output folder must be different from the notes folder")
+    if not any(src.glob("*.md")):
+        sys.exit(f"error: no .md files in {src}")
+    build(src, out, args.template, args.title)
+
+
+if __name__ == "__main__":
+    main()

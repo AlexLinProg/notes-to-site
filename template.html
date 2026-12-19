@@ -65,7 +65,7 @@ ul.notes time { display: inline-block; min-width: 96px; }
 <body>
 <header>
   <a href="{{root}}index.html">{{site_title}}</a>
-  <input id="q" type="search" placeholder="Search notes..." autocomplete="off">
+  <input id="q" type="search" placeholder="Search notes... ( / )" autocomplete="off">
 </header>
 <div id="results" hidden></div>
 <main>
@@ -122,6 +122,14 @@ ul.notes time { display: inline-block; min-width: 96px; }
         "</b><span>" + esc(snippet(f.note.text, first)) + "</span></a>";
     }).join("") : "<p>Nothing found</p>";
     box.hidden = false;
+  });
+
+  // "/" anywhere on the page jumps to search
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== q) {
+      e.preventDefault();
+      q.focus();
+    }
   });
 
   q.addEventListener("keydown", function (e) {

@@ -3,6 +3,7 @@ import argparse
 import html
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 from urllib.parse import quote
@@ -177,6 +178,24 @@ def render(template, **values):
     return re.sub(r"\{\{(\w+)\}\}", sub, template)
 
 
+def copy_files(src, dst):
+    """Copy images and other non-markdown files, keeping folders."""
+    count = 0
+    dst_abs = dst.resolve()
+    for path in src.rglob("*"):
+        rel = path.relative_to(src)
+        if any(part.startswith(".") for part in rel.parts):
+            continue  # .git, .obsidian and so on
+        if path.resolve().is_relative_to(dst_abs):
+            continue  # output folder can live inside the notes folder
+        if path.is_file() and path.suffix.lower() != ".md":
+            target = dst / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+            count += 1
+    return count
+
+
 def build(src, dst, template_path, site_title="Notes"):
     src, dst = Path(src), Path(dst)
     template = Path(template_path).read_text(encoding="utf-8")
@@ -232,11 +251,13 @@ def build(src, dst, template_path, site_title="Notes"):
                       root="../", content=content)
         (dst / "tags" / (tag_slug(tag) + ".html")).write_text(page, encoding="utf-8")
 
+    copied = copy_files(src, dst)
+
     # a .js file and not .json, so search works when the site is opened from disk
     index = [{k: n[k] for k in ("slug", "title", "tags", "date", "text")} for n in notes]
     (dst / "search.js").write_text(
         "window.NOTES = " + json.dumps(index, ensure_ascii=False) + ";\n", encoding="utf-8")
-    print(f"done: {len(notes)} notes, {len(tags)} tags in {dst}")
+    print(f"done: {len(notes)} notes, {len(tags)} tags, {copied} files in {dst}")
 
 
 def main(argv=None):

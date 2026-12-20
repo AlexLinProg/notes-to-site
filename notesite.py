@@ -164,7 +164,7 @@ def note_list(notes, root):
     items = []
     for n in notes:
         date = f'<time>{html.escape(n["date"])}</time> ' if n["date"] else ""
-        link = f'<a href="{root}{html.escape(n["slug"])}.html">{html.escape(n["title"])}</a>'
+        link = f'<a href="{root}{html.escape(quote(n["slug"]))}.html">{html.escape(n["title"])}</a>'
         tags = " " + tag_links(n["tags"], root) if n["tags"] else ""
         items.append(f"<li>{date}{link}{tags}</li>")
     return '<ul class="notes">\n' + "\n".join(items) + "\n</ul>"

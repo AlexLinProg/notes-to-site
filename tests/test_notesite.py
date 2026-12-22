@@ -87,6 +87,15 @@ class BuildTest(unittest.TestCase):
             # newest note goes first
             self.assertLess(index.index("Markdown cheatsheet"), index.index("Reading list"))
 
+    def test_backlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "site"
+            notesite.build(ROOT / "example", out, ROOT / "template.html")
+            page = (out / "markdown cheatsheet.html").read_text(encoding="utf-8")
+            self.assertIn("Linked from", page)
+            self.assertIn('href="welcome.html"', page)
+            self.assertNotIn("Linked from", (out / "welcome.html").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

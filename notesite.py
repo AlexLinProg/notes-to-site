@@ -209,20 +209,32 @@ def build(src, dst, template_path, site_title="Notes"):
             "title": meta.get("title") or first_heading(text) or path.stem,
             "date": meta.get("date", ""),
             "tags": meta.get("tags", []),
+            "body": text,
+            "text": plain_text(text),
         }
+        notes.append(note)
+
+    # second pass, so every note knows who links to it
+    backlinks = {}
+    for n in notes:
+        for target in set(re.findall(r"\[\[([^\]|]+)", n["body"])):
+            backlinks.setdefault(target.strip().lower(), []).append(n)
+
+    for note in notes:
         info = []
         if note["date"]:
             info.append(f'<time>{html.escape(note["date"])}</time>')
         if note["tags"]:
             info.append(tag_links(note["tags"], ""))
-        content = md_to_html(text)
+        content = md_to_html(note["body"])
         if info:
             content = '<p class="meta">' + " ".join(info) + "</p>\n" + content
+        refs = [n for n in backlinks.get(note["slug"].lower(), []) if n is not note]
+        if refs:
+            content += '\n<section class="backlinks">\n<h2>Linked from</h2>\n' + note_list(refs, "") + "\n</section>"
         page = render(template, title=html.escape(note["title"]), site_title=site_title,
                       root="", content=content)
         (dst / (note["slug"] + ".html")).write_text(page, encoding="utf-8")
-        note["text"] = plain_text(text)
-        notes.append(note)
 
     # newest first, notes without a date go to the end
     notes.sort(key=lambda n: n["title"].lower())

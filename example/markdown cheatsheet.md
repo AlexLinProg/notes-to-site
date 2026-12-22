@@ -19,6 +19,13 @@ What the parser understands right now.
 - and
 - bullets
 
+## Tables
+
+| thing | works |
+|-------|-------|
+| tables | yes |
+| nested lists | not yet |
+
 ## Code
 
 ```python

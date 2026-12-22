@@ -52,6 +52,11 @@ class BlockTest(unittest.TestCase):
         out = notesite.md_to_html("> one\n> two\n\nafter")
         self.assertEqual(out, "<blockquote>\n<p>one two</p>\n</blockquote>\n<p>after</p>")
 
+    def test_table(self):
+        out = notesite.md_to_html("| a | b |\n|---|---|\n| 1 | 2 |")
+        self.assertIn("<th>a</th><th>b</th>", out)
+        self.assertIn("<td>1</td><td>2</td>", out)
+
     def test_hr(self):
         self.assertEqual(notesite.md_to_html("a\n\n---\n\nb"), "<p>a</p>\n<hr>\n<p>b</p>")
 

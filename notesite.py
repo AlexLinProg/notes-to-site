@@ -38,10 +38,28 @@ def inline(text):
 LIST_RE = re.compile(r"^([-*+]|\d+[.)])\s+(.*)")
 
 
+def render_table(rows):
+    def cells(row):
+        return [c.strip() for c in row.strip().strip("|").split("|")]
+
+    head = None
+    if len(rows) > 1 and re.fullmatch(r"\|?[\s:|-]+\|?", rows[1]) and "-" in rows[1]:
+        head, rows = cells(rows[0]), rows[2:]
+    out = ["<table>"]
+    if head:
+        out.append("<thead><tr>" + "".join(f"<th>{inline(c)}</th>" for c in head) + "</tr></thead>")
+    out.append("<tbody>")
+    for row in rows:
+        out.append("<tr>" + "".join(f"<td>{inline(c)}</td>" for c in cells(row)) + "</tr>")
+    out.append("</tbody></table>")
+    return "\n".join(out)
+
+
 def md_to_html(text):
     out = []
     para = []
     quote = []
+    table = []
     list_tag = None
     code = None  # lines of an open ``` block
 
@@ -56,6 +74,9 @@ def md_to_html(text):
         if quote:
             out.append("<blockquote>\n" + md_to_html("\n".join(quote)) + "\n</blockquote>")
             quote.clear()
+        if table:
+            out.append(render_table(table))
+            table.clear()
 
     for line in text.splitlines():
         s = line.strip()
@@ -85,6 +106,13 @@ def md_to_html(text):
                 flush()
             quote.append(s[1:].strip())
             continue
+        if s.startswith("|"):
+            if not table:
+                flush()
+            table.append(s)
+            continue
+        if table:
+            flush()
         if quote:
             flush()
         m = LIST_RE.match(s)

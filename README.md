@@ -11,7 +11,7 @@ I made it because I keep notes in plain .md files and wanted to open them as a n
 - every `.md` file becomes a page, index page lists them newest first
 - tags from frontmatter, a page for each tag
 - search over titles, tags and text, works right in the browser, even when you open the site from disk
-- `[[wiki links]]` between notes, like in Obsidian
+- `[[wiki links]]` between notes, like in Obsidian, and "Linked from" at the bottom of a note
 - images and other files from the notes folder are copied as is
 - dark theme if your system is dark, looks ok on a phone
 
@@ -45,7 +45,7 @@ No title - it takes the first `# heading`, and if there is none, the file name.
 Dates are sorted as text, so better write them like `2026-11-20`.
 
 Markdown support is basic on purpose: headings, paragraphs, lists, code blocks, quotes, links, images,
-bold and italic. Tables and nested lists are not there yet.
+simple tables, bold and italic. Nested lists are not there yet.
 
 ## Changing the look
 
@@ -65,4 +65,4 @@ python -m unittest discover -s tests
 
 ## What next
 
-Notes from subfolders, tables, and maybe backlinks at the bottom of each note)
+Notes from subfolders and nested lists. Maybe a small watch mode, so the site rebuilds when a note changes)
